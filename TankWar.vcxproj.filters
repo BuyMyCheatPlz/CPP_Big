@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="app">
+      <UniqueIdentifier>{69DAD6D8-7E0F-58CB-8E3E-9B88797BFA60}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="common">
+      <UniqueIdentifier>{8CEF0C15-343D-569D-A6FC-823E65BAC83E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="world">
+      <UniqueIdentifier>{694D603A-2FDA-5587-ACF0-F9F981060F93}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="game">
+      <UniqueIdentifier>{C7CD9E99-6919-5EEF-8154-56D2108D3EFF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="render">
+      <UniqueIdentifier>{17E73239-EC26-5DDE-A05A-5C3D6D2CE281}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="testing">
+      <UniqueIdentifier>{43E2E3C8-D97E-51EA-AE16-4481A4DF2DF6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="资源文件">
+      <UniqueIdentifier>{B4EB4E2A-9A55-4D6E-9A36-2F1E85C9F7AD}</UniqueIdentifier>
+      <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
+    </Filter>
+    <Filter Include="文档">
+      <UniqueIdentifier>{A2F1D7C4-4D25-4D56-8D2B-4F0D3F3C9D1E}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\app\App.cpp"><Filter>app</Filter></ClCompile>
+    <ClCompile Include="src\app\AppCapture.cpp"><Filter>app</Filter></ClCompile>
+    <ClCompile Include="src\app\AppSettings.cpp"><Filter>app</Filter></ClCompile>
+    <ClCompile Include="src\common\GameTypes.cpp"><Filter>common</Filter></ClCompile>
+    <ClCompile Include="src\game\Game.cpp"><Filter>game</Filter></ClCompile>
+    <ClCompile Include="src\game\GameAi.cpp"><Filter>game</Filter></ClCompile>
+    <ClCompile Include="src\game\GameCombat.cpp"><Filter>game</Filter></ClCompile>
+    <ClCompile Include="src\game\GameMovement.cpp"><Filter>game</Filter></ClCompile>
+    <ClCompile Include="src\game\ParticleSystem.cpp"><Filter>game</Filter></ClCompile>
+    <ClCompile Include="src\main.cpp" />
+    <ClCompile Include="src\render\RenderDrawing.cpp"><Filter>render</Filter></ClCompile>
+    <ClCompile Include="src\render\MenuScene.cpp"><Filter>render</Filter></ClCompile>
+    <ClCompile Include="src\render\Renderer.cpp"><Filter>render</Filter></ClCompile>
+    <ClCompile Include="src\render\RendererBattle.cpp"><Filter>render</Filter></ClCompile>
+    <ClCompile Include="src\render\RendererScreens.cpp"><Filter>render</Filter></ClCompile>
+    <ClCompile Include="src\render\UiLayout.cpp"><Filter>render</Filter></ClCompile>
+    <ClCompile Include="src\testing\AutoPilot.cpp"><Filter>testing</Filter></ClCompile>
+    <ClCompile Include="src\testing\SelfTest.cpp"><Filter>testing</Filter></ClCompile>
+    <ClCompile Include="src\world\Collision.cpp"><Filter>world</Filter></ClCompile>
+    <ClCompile Include="src\world\Maze.cpp"><Filter>world</Filter></ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\app\App.h"><Filter>app</Filter></ClInclude>
+    <ClInclude Include="src\common\GameProfile.h"><Filter>common</Filter></ClInclude>
+    <ClInclude Include="src\common\GameTypes.h"><Filter>common</Filter></ClInclude>
+    <ClInclude Include="src\common\RandomIndex.h"><Filter>common</Filter></ClInclude>
+    <ClInclude Include="src\common\TemplateUtils.h"><Filter>common</Filter></ClInclude>
+    <ClInclude Include="src\game\Game.h"><Filter>game</Filter></ClInclude>
+    <ClInclude Include="src\game\ParticleSystem.h"><Filter>game</Filter></ClInclude>
+    <ClInclude Include="src\render\RenderDrawing.h"><Filter>render</Filter></ClInclude>
+    <ClInclude Include="src\render\Renderer.h"><Filter>render</Filter></ClInclude>
+    <ClInclude Include="src\render\UiLayout.h"><Filter>render</Filter></ClInclude>
+    <ClInclude Include="src\testing\AutoPilot.h"><Filter>testing</Filter></ClInclude>
+    <ClInclude Include="src\testing\SelfTest.h"><Filter>testing</Filter></ClInclude>
+    <ClInclude Include="src\world\Collision.h"><Filter>world</Filter></ClInclude>
+    <ClInclude Include="src\world\Maze.h"><Filter>world</Filter></ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="build\TankWar.rc"><Filter>资源文件</Filter></ResourceCompile>
+    <None Include="assets\menu_background.png"><Filter>资源文件</Filter></None>
+    <None Include="assets\tankwar.ico"><Filter>资源文件</Filter></None>
+    <None Include="build\TankWar.exe.manifest"><Filter>资源文件</Filter></None>
+    <None Include="build\build_mingw.bat"><Filter>文档</Filter></None>
+    <None Include="README.md"><Filter>文档</Filter></None>
+  </ItemGroup>
+</Project>

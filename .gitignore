@@ -1,0 +1,67 @@
+# Build outputs & intermediate files
+bin/
+build/obj/
+build/tmp/
+build/*.res
+
+# Compiled C/C++ objects, binaries & debug symbols
+*.o
+*.obj
+*.res
+*.exe
+*.dll
+*.lib
+*.exp
+*.pdb
+*.ilk
+*.idb
+*.iobj
+*.ipdb
+*.pch
+*.tlog
+*.log
+!docs/*.log
+
+# Visual Studio / MSBuild
+.vs/
+Debug/
+Release/
+x64/
+x86/
+ipch/
+*.user
+*.suo
+*.aps
+*.ncb
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.opendb
+*.VC.VC.opendb
+*.lastbuildstate
+*.sln.docstates
+Browse.VC.db*
+
+# Runtime generated config & test scratch
+tankwar.cfg
+selftest_settings.cfg
+*.tmp
+
+# Python tools cache & virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Office lock / temp files
+~$*.docx
+~$*.pptx
+~$*.xlsx
+
+# IDE & OS metadata
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store

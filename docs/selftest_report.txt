@@ -1,0 +1,112 @@
+TankWar automated self-test report
+==================================
+Total checks: 75   Passed: 75   Failed: 0
+
+
+[Templates and basic math]
+  [PASS] ClampValue caps the upper bound
+  [PASS] ClampValue raises the lower bound
+  [PASS] Matrix2D stores its dimensions
+  [PASS] Matrix2D element access and fill value
+  [PASS] Vec2f length is computed correctly
+  [PASS] Key captions are localised
+
+[Settings]
+  [PASS] Fire interval is clamped to at least 100 ms
+  [PASS] Health, bounce, parry and AI probability limits are clamped
+  [PASS] Invalid key binding falls back to the default
+  [PASS] Settings survive a write/read round trip
+  [PASS] Malformed numbers and key conflicts do not invalidate unrelated settings
+  [PASS] A failed load preserves the last valid settings
+  [PASS] All settings controls use matching defaults, click regions and limits
+
+[Random maze generation]
+  [PASS] 40 generated mazes are connected with minimum wall gap of 2
+  [PASS] Maze density leaves enough open cells for movement
+  Average open cells per maze: 477
+
+[A* shortest path]
+  [PASS] A* path is valid and matches BFS length for every sampled pair
+  Paths checked: 180
+
+[Collision helpers and bullet reflection]
+  [PASS] Two circles at distance 8 with radii 5 and 4 intersect
+  [PASS] Two circles at distance 9.1 with radii 5 and 4 do not intersect
+  [PASS] A fresh bullet cannot hurt its owner
+  [PASS] A bounced bullet can hurt its owner
+  [PASS] A fresh bullet can hurt the other tank
+  [PASS] A bullet heading right reflects from the right wall
+  [PASS] Bullet never penetrates the right wall
+  [PASS] A bullet heading down reflects from the bottom wall
+  [PASS] A short move inside a corridor does not bounce
+  [PASS] Line of sight is blocked by a wall cell
+  [PASS] Line of sight along an open row is true
+  [PASS] Diagonal cells are not treated as aligned line of sight
+
+[Game setup]
+  [PASS] Both tanks spawn in open cells
+  [PASS] Tanks do not share a starting cell
+  [PASS] Starting positions are not in direct line of sight
+  [PASS] Health setting is applied to both tanks
+  [PASS] Tanks start at the exact centre of their cells
+  [PASS] A new match starts clean and unfinished
+  [PASS] Second tank is computer controlled in AI mode
+
+[Automated matches (full simulation)]
+  Automated matches use MaxBounces=8
+  [PASS] AI match finishes cleanly (seed 101)
+  [PASS] Result is valid (seed 101)
+  [PASS] Bullet count stays bounded (seed 101)
+  Match seed 101: winner=1, time=8.22s, shots=5, hits=4
+  [PASS] AI match finishes cleanly (seed 202)
+  [PASS] Result is valid (seed 202)
+  [PASS] Bullet count stays bounded (seed 202)
+  Match seed 202: winner=1, time=3.87s, shots=4, hits=4
+  [PASS] AI match finishes cleanly (seed 303)
+  [PASS] Result is valid (seed 303)
+  [PASS] Bullet count stays bounded (seed 303)
+  Match seed 303: winner=1, time=12.52s, shots=2, hits=2
+  [PASS] AI match finishes cleanly (seed 404)
+  [PASS] Result is valid (seed 404)
+  [PASS] Bullet count stays bounded (seed 404)
+  Match seed 404: winner=1, time=4.03s, shots=5, hits=4
+  [PASS] AI match finishes cleanly (seed 505)
+  [PASS] Result is valid (seed 505)
+  [PASS] Bullet count stays bounded (seed 505)
+  Match seed 505: winner=1, time=3.60s, shots=4, hits=4
+  [PASS] Two-player match finishes cleanly (seed 707)
+  [PASS] Result is valid (seed 707)
+  [PASS] Bullet count stays bounded (seed 707)
+  Match seed 707: winner=1, time=4.70s, shots=4, hits=3
+  [PASS] Two-player match finishes cleanly (seed 808)
+  [PASS] Result is valid (seed 808)
+  [PASS] Bullet count stays bounded (seed 808)
+  Match seed 808: winner=-1, time=5.28s, shots=4, hits=4
+  [PASS] Two-player match finishes cleanly (seed 909)
+  [PASS] Result is valid (seed 909)
+  [PASS] Bullet count stays bounded (seed 909)
+  Match seed 909: winner=0, time=3.88s, shots=4, hits=3
+  [PASS] All automated matches reach a decisive result
+
+[Guard and perfect guard]
+  [PASS] Guard zone covers only the front 1/5-cell band
+  [PASS] Holding guard halves front damage
+  [PASS] AI normal guard covers player shots and its own returning shots
+  [PASS] AI perfect guard negates damage and counts the reflected bounce
+
+[Turn in place and hold to move]
+  [PASS] Tapping a new direction turns in place; holding starts movement
+  [PASS] Pressing the tank's current direction starts movement immediately
+
+[Simulation invariants]
+  [PASS] Validation rejects conflicting keys and the reserved pause key
+  [PASS] Non-finite frame times leave the match untouched
+  [PASS] Two half ticks advance exactly one simulation tick
+  [PASS] A match stores validated rules independently of menu edits
+  [PASS] A 50 ms frame resolves the same blocks and damage as three 60 Hz ticks
+  [PASS] Reacquiring a bullet preserves its first AI guard decision
+
+[Projectile sampling]
+  [PASS] Long travel stops on the first sub-step inside a shield
+  [PASS] Invalid projectile time cannot move a bullet
+  [PASS] An exhausted bounce budget stops before another contact
