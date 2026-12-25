@@ -29,7 +29,6 @@ Gdiplus::Color Rgb(int r, int g, int b, int a = 255);
 Gdiplus::Color WithAlpha(const Gdiplus::Color& color, int alpha);
 Gdiplus::Color TextColor();
 Gdiplus::Color MutedColor();
-Gdiplus::Color FaintColor();
 Gdiplus::Color BorderColor();
 Gdiplus::Color AmberColor();
 Gdiplus::Color RedColor();
@@ -40,8 +39,6 @@ TextSize MeasureUiText(Gdiplus::Graphics&, const std::wstring& text, float size,
                        const wchar_t* familyName = kUiFont);
 void DrawTextAt(Gdiplus::Graphics&, const std::wstring& text, float x, float y, float size, bool bold,
                 const Gdiplus::Color& color, TextAnchor anchor = TextAnchor::Left, const wchar_t* familyName = kUiFont);
-void DrawShadowText(Gdiplus::Graphics& g, const std::wstring& text, float x, float y, float size, bool bold,
-                    const Gdiplus::Color& color, TextAnchor anchor = TextAnchor::Left, const wchar_t* familyName = kUiFont);
 void DrawTextInRect(Gdiplus::Graphics&, const std::wstring& text, const Gdiplus::RectF& rect, float size, bool bold,
                     const Gdiplus::Color& color, Gdiplus::StringAlignment horizontal = Gdiplus::StringAlignmentCenter,
                     Gdiplus::StringAlignment vertical = Gdiplus::StringAlignmentCenter);
@@ -51,9 +48,11 @@ std::wstring ModeName(GameMode mode);
 std::wstring KeyCaption(const Settings& settings, int player, int field);
 void FillVerticalGradient(Gdiplus::Graphics& g, const Gdiplus::RectF& rect, const Gdiplus::Color& top, const Gdiplus::Color& bottom);
 void DrawCheckmark(Gdiplus::Graphics& g, const Gdiplus::RectF& rect, const Gdiplus::Color& color);
+void DrawButtonLabel(Gdiplus::Graphics& g, const std::wstring& text, const Gdiplus::RectF& rect,
+                     float size, const Gdiplus::Color& color);
 void DrawButton(Gdiplus::Graphics& g, const UiRect& rect, const std::wstring& caption, bool hover, bool primary);
 void DrawPlusMinusButton(Gdiplus::Graphics& g, const UiRect& rect, const wchar_t* caption, bool hover);
-void DrawHealthBar(Gdiplus::Graphics& g, float x, float y, float width, float height, int hp, int maxHp, const Gdiplus::Color& color);
+void DrawHealthBar(Gdiplus::Graphics& g, float x, float y, float width, float height, int hp, int maxHp, const Gdiplus::Color& color, bool reverse);
 void DrawBulletGlow(Gdiplus::Graphics& g, float x, float y, const Gdiplus::Color& color);
 
 } // 命名空间 tw::drawing

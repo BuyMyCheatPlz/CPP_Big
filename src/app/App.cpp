@@ -106,8 +106,8 @@ void App::DestroyGraphicsBuffers()
     frameBuffer_.reset();
 }
 
-// 主线程依次处理消息、计时、更新对局和呈现画面。FPS 统计使用实际经过时间，
-// 传给对局的时间单独限幅，以免拖动窗口或系统卡顿后一次推进过久。
+// 主循环每轮依次处理窗口消息、计时、更新对局并重绘画面。
+// 帧率按真实流逝时间计算；传给对局的时间限制上限，防止拖动窗口或卡顿后画面突然跳太远。
 int App::Run(HINSTANCE instance, int showCommand)
 {
     LoadSettings();
@@ -193,7 +193,8 @@ int App::Run(HINSTANCE instance, int showCommand)
     return 0;
 }
 
-// 鼠标消息提供客户区像素坐标。菜单和覆盖层使用逻辑画布，悬停检测也要做逆缩放。
+// 鼠标坐标以窗口实际像素为准。菜单和弹窗画在 1000x680 的基准画布上再放大显示，
+// 因此判断鼠标指到哪里时，要按同样比例缩回基准坐标。
 void App::RenderStateNow(RenderState& state) const
 {
     state.screen = screen_;
@@ -224,7 +225,7 @@ void App::RenderToWindow(HDC hdc)
     if (!frameBuffer_ || !hwnd_)
         return;
 
-    // 先在离屏位图上合成整帧，再一次性提交像素，避免窗口显示绘制到一半的画面。
+    // 先在内存画布上把整张画面画完，再一次性复制到窗口里，避免看到画了一半的闪烁画面。
     {
         Graphics graphics(frameBuffer_.get());
         DrawFrame(graphics);
@@ -412,6 +413,7 @@ void App::OnMouseDown(float x, float y)
     mouseY_ = y;
     if (screen_ == Screen::Settings && waitingForKey_)
     {
+        status_.clear();
         waitingForKey_ = false;
         waitingPlayer_ = -1;
         waitingField_ = -1;

@@ -64,33 +64,22 @@ void Renderer::RenderMazeBase(Graphics& g, const Maze& maze) const
                 continue;
             const unsigned hash = static_cast<unsigned>((x * 92837111u) ^ (y * 689287499u) ^ (maze.Seed() * 283923481u));
             const int variation = static_cast<int>(hash % 11u) - 5;
-            const Color base = Rgb(61 + variation, 86 + variation, 119 + variation / 2);
-            const Color dark = Rgb(32 + variation / 2, 48 + variation / 2, 73 + variation / 2);
             const float left = static_cast<float>(x * kCell);
             const float top = static_cast<float>(y * kCell);
-
-            FillRoundedRect(g, RectF(left + 1.6f, top + 2.6f, kCell - 3.2f, kCell - 3.2f), 7.0f, Rgb(0, 0, 0, 120));
-            LinearGradientBrush wallFill(PointF(left, top), PointF(left + kCell, top + kCell),
-                                         Color(255, base.GetR(), base.GetG(), base.GetB()),
-                                         Color(255, dark.GetR(), dark.GetG(), dark.GetB()));
-            GraphicsPath wallPath;
-            AddRoundedRect(wallPath, RectF(left + 1.3f, top + 1.3f, kCell - 2.6f, kCell - 2.6f), 7.0f);
-            g.FillPath(&wallFill, &wallPath);
-            StrokeRoundedRect(g, RectF(left + 1.3f, top + 1.3f, kCell - 2.6f, kCell - 2.6f), 7.0f,
-                              Rgb(129, 166, 208, 175), 1.1f);
-
-            Pen highlight(Rgb(190, 221, 252, 120), 1.3f);
-            g.DrawLine(&highlight, left + 6.0f, top + 6.0f, left + kCell - 6.0f, top + 6.0f);
-            g.DrawLine(&highlight, left + 6.0f, top + 6.0f, left + 6.0f, top + 15.0f);
-
-            Pen seam(Rgb(10, 18, 30, 150), 1.0f);
-            g.DrawLine(&seam, left + 5.0f, top + kCell * 0.65f, left + kCell - 5.0f, top + kCell * 0.65f);
-            g.DrawLine(&seam, left + kCell * 0.52f, top + kCell * 0.65f,
-                       left + kCell * 0.52f, top + kCell - 5.0f);
-
-            SolidBrush rivet(Rgb(184, 213, 243, 130));
-            g.FillEllipse(&rivet, left + 9.0f, top + 12.0f, 2.8f, 2.8f);
-            g.FillEllipse(&rivet, left + kCell - 11.8f, top + kCell - 14.8f, 2.8f, 2.8f);
+            const RectF tile(left + 1, top + 1, kCell - 2, kCell - 2);
+            const RectF face(left + 1, top + 1, tile.Width, tile.Height - 4);
+            const Color steel = Rgb(48 + variation, 69 + variation, 94 + variation);
+            FillRoundedRect(g, tile, 4, Rgb(24, 37, 58));
+            FillRoundedRect(g, face, 4, steel);
+            StrokeRoundedRect(g, face, 4, Rgb(106, 139, 173, 110), 1);
+            // 只提亮露在走廊一侧的上沿，减少连续墙面上的重复高光。
+            if (y > 0 && !maze.IsWall(x, y - 1))
+            {
+                Pen rim(Rgb(134, 169, 202, 171), 1.5f);
+                g.DrawLine(&rim, left + 4, top + 2, left + kCell - 4, top + 2);
+            }
+            Pen notch(Rgb(25, 41, 64, 132), 2);
+            g.DrawLine(&notch, left + 7, top + 20, left + 12, top + 20);
         }
     }
 
@@ -129,8 +118,8 @@ void Renderer::DrawGame(Graphics& g, const RenderState& state, const Settings& s
     DrawParticles(g, game);
     g.Restore(clipState);
 
-    DrawHud(g, state, settings, game);
-    DrawFooter(g, state, settings, game);
+    DrawHud(g, state, game);
+    DrawFooter(g, settings, game);
 }
 
 void Renderer::DrawBoardFrame(Graphics& g, const RenderState& state)
@@ -433,69 +422,79 @@ void Renderer::DrawTanks(Graphics& g, const Game& game, double animationSeconds)
         if (!tank.destroyed)
         {
             const wchar_t* tag = i == 0 ? L"P1" : (tank.isBot ? L"AI" : L"P2");
-            DrawTextAt(g, tag, x, y - 38.0f, 10.5f, true, WithAlpha(palette.trim, 220), TextAnchor::Center, L"Segoe UI");
+            // 近距离交火时优先显示车体和来弹，避免标签遮挡碰撞位置。
+            const RectF badge(x - 13, y - 40, 26, 17);
+            const auto overlaps = [&](const Vec2f& pos, float radius) {
+                const RectF area(kBoardX + pos.x - radius, kBoardY + pos.y - radius, 2 * radius, 2 * radius);
+                return badge.IntersectsWith(area);
+            };
+            const auto& bullets = game.GetBullets();
+            if (overlaps(game.GetTank(1 - i).pos, 18) ||
+                std::any_of(bullets.begin(), bullets.end(), [&](const Bullet& b) { return overlaps(b.pos, 7); }))
+                continue;
+            FillRoundedRect(g, badge, 4, Rgb(4, 11, 22, 229));
+            DrawTextInRect(g, tag, badge, 12, true, palette.trim);
         }
     }
 }
 
-void Renderer::DrawHud(Graphics& g, const RenderState& state, const Settings& settings, const Game& game)
+// 双方从两端向中央排列，计时独占中间区域，玩家颜色与棋盘中的坦克一致。
+void Renderer::DrawHud(Graphics& g, const RenderState& state, const Game& game)
 {
-    // 顶部渐变为生命条、计时和帧率提供统一底色。
-    FillVerticalGradient(g, RectF(0.0f, 0.0f, static_cast<float>(kWindowWidth), static_cast<float>(kHudHeight)),
-                         Rgb(5, 11, 21, 210), Rgb(5, 11, 21, 120));
-
-    const Tank& playerOne = game.GetTank(0);
-    const Tank& playerTwo = game.GetTank(1);
-
-    const float left = static_cast<float>(kBoardX);
-    const float right = static_cast<float>(kBoardX + kBoardWidth);
-    const float center = static_cast<float>(kWindowWidth) * 0.5f;
-
-    DrawTextAt(g, L"P1 · 玩家一   生命 " + std::to_wstring(playerOne.hp) + L" / " +
-                      std::to_wstring(playerOne.maxHp),
-               left, 10.0f, 14.0f, true, PlayerOnePalette().trim);
-    DrawHealthBar(g, left, 35.0f, 300.0f, 12.0f, playerOne.hp, playerOne.maxHp, PlayerOnePalette().trim);
-
-    const TankPalette rightPalette = playerTwo.isBot ? BotPalette() : PlayerTwoPalette();
-    const std::wstring rightBase = playerTwo.isBot ? L"AI · 电脑坦克" : L"P2 · 玩家二";
-    const std::wstring rightLabel = rightBase + L"   生命 " +
-                                    std::to_wstring(playerTwo.hp) + L" / " + std::to_wstring(playerTwo.maxHp);
-    DrawTextAt(g, rightLabel, right, 10.0f, 14.0f, true, rightPalette.trim, TextAnchor::Right);
-    DrawHealthBar(g, right - 300.0f, 35.0f, 300.0f, 12.0f, playerTwo.hp, playerTwo.maxHp, rightPalette.trim);
-
-    DrawTextAt(g, ModeName(game.Mode()), center, 7.0f, 20.0f, true, Rgb(242, 247, 255), TextAnchor::Center);
-    DrawTextAt(g, TimeText(game.Elapsed()), center, 34.0f, 16.0f, true, Rgb(255, 205, 127), TextAnchor::Center, L"Segoe UI");
-    DrawTextAt(g, L"FPS  " + std::to_wstring(state.fps), center, 56.0f, 11.0f, false,
-               MutedColor(), TextAnchor::Center, L"Segoe UI");
-
-    (void)settings;
+    constexpr float center = kWindowWidth / 2.0f;
+    constexpr float length = 406;
+    FillVerticalGradient(g, RectF(0, 0, kWindowWidth, kHudHeight), Rgb(16, 27, 43), Rgb(7, 14, 26, 220));
+    for (int i = 0; i < 2; ++i)
+    {
+        const auto& tank = game.GetTank(i);
+        const auto palette = PaletteFor(i, game);
+        const float edge = static_cast<float>(i ? kBoardX + kBoardWidth : kBoardX);
+        const float x = i ? edge - length - 57 : edge + 57;
+        const auto side = i ? TextAnchor::Right : TextAnchor::Left;
+        const auto inside = i ? TextAnchor::Left : TextAnchor::Right;
+        DrawTankShape(g, edge + (i ? -22 : 22), 38, i ? 270.0f : 90.0f, palette, tank.destroyed, 0, 0, 0.91f, false);
+        const wchar_t* name = i == 0 ? L"P1   玩家一" : (tank.isBot ? L"AI   电脑坦克" : L"P2   玩家二");
+        DrawTextAt(g, name, i ? x + length : x, 13, 17, true, palette.trim, side);
+        const auto hp = std::to_wstring(tank.hp) + L" / " + std::to_wstring(tank.maxHp);
+        DrawTextAt(g, hp, i ? x : x + length, 12, 18, true, TextColor(), inside, L"Segoe UI");
+        DrawHealthBar(g, x, 44, length, 12, tank.hp, tank.maxHp, palette.trim, i == 1);
+    }
+    DrawTextAt(g, ModeName(game.Mode()), center, 9, 14, true, MutedColor(), TextAnchor::Center);
+    DrawTextAt(g, TimeText(game.Elapsed()), center, 26, 28, true, AmberColor(), TextAnchor::Center, L"Segoe UI");
+    DrawTextAt(g, L"FPS " + std::to_wstring(state.fps), kBoardX / 2.0f, 29, 13, true,
+               state.fps < 30 ? RedColor() : MutedColor(), TextAnchor::Center, L"Segoe UI");
+    if (state.fps < 30)
+        DrawTextAt(g, L"性能告警", kWindowWidth - kBoardX / 2.0f, 29, 13, true, RedColor(), TextAnchor::Center);
 }
 
-void Renderer::DrawFooter(Graphics& g, const RenderState& state, const Settings& settings, const Game& game)
+// 根据实际改键后的文字宽度缩小长键名，给中间的暂停提示留出固定空间。
+void Renderer::DrawFooter(Graphics& g, const Settings& settings, const Game& game)
 {
-    std::wstring controls;
-    if (game.Mode() == GameMode::Ai)
+    constexpr float center = kWindowWidth / 2.0f;
+    constexpr float y = kFooterY - 2;
+    const bool ai = game.Mode() == GameMode::Ai;
+    for (int i = 0; i < (ai ? 1 : 2); ++i)
     {
-        controls = L"操作：" + KeyCaption(settings, 0, KeyUp) + L" " + KeyCaption(settings, 0, KeyLeft) + L" " +
-                   KeyCaption(settings, 0, KeyDown) + L" " + KeyCaption(settings, 0, KeyRight) + L" 移动   ·   " +
-                   KeyCaption(settings, 0, KeyFire) + L" 开火   ·   " +
-                   KeyCaption(settings, 0, KeyGuard) + L" 防御   ·   移动键：点按转向，长按或同向移动   ·   Esc 暂停";
+        const float x = i ? center + 86 : kBoardX;
+        const auto color = PaletteFor(i, game).trim;
+        const RectF badge(x, y, 36, 26);
+        FillRoundedRect(g, badge, 5, WithAlpha(color, 35));
+        DrawTextInRect(g, i ? L"P2" : L"P1", badge, 14, true, color);
+        const auto key = [&](int field) { return KeyCaption(settings, i, field); };
+        const auto controls = key(KeyUp) + L"  " + key(KeyLeft) + L"  " + key(KeyDown) + L"  " + key(KeyRight)
+                            + L"  移动      " + key(KeyFire) + L"  开火      " + key(KeyGuard) + L"  防御";
+        float size = 15;
+        while (size > 10 && MeasureUiText(g, controls, size, false).width > 403)
+            --size;
+        DrawTextInRect(g, controls, RectF(x + 48, y, 403, 26), size, false, TextColor(), StringAlignmentNear);
     }
-    else
-    {
-        controls = L"P1：" + KeyCaption(settings, 0, KeyUp) + L"/" + KeyCaption(settings, 0, KeyDown) + L"/" +
-                   KeyCaption(settings, 0, KeyLeft) + L"/" + KeyCaption(settings, 0, KeyRight) + L" 移动 " +
-                   KeyCaption(settings, 0, KeyFire) + L" 开火 " + KeyCaption(settings, 0, KeyGuard) + L" 防御    P2：" +
-                   KeyCaption(settings, 1, KeyUp) + L"/" + KeyCaption(settings, 1, KeyDown) + L"/" +
-                   KeyCaption(settings, 1, KeyLeft) + L"/" + KeyCaption(settings, 1, KeyRight) + L" 移动 " +
-                   KeyCaption(settings, 1, KeyFire) + L" 开火 " + KeyCaption(settings, 1, KeyGuard) + L" 防御    Esc 暂停"
-                   L"   ·   移动键：点按转向，长按或同向移动";
-    }
-    DrawTextAt(g, controls, static_cast<float>(kBoardX), static_cast<float>(kFooterY), 12.5f, false,
-               Rgb(132, 154, 185));
-    DrawTextAt(g, state.fps < 30 ? L"性能告警" : L"", static_cast<float>(kBoardX + kBoardWidth),
-               static_cast<float>(kFooterY), 12.0f, true, RedColor(), TextAnchor::Right);
-    (void)state;
+    const RectF pause(center - 45, y, 44, 26);
+    FillRoundedRect(g, pause, 4, Rgb(27, 41, 62));
+    StrokeRoundedRect(g, pause, 4, BorderColor(), 1);
+    DrawTextInRect(g, L"Esc", pause, 14, true, TextColor());
+    DrawTextAt(g, L"暂停", center + 9, y + 3, 15, false, MutedColor());
+    if (ai)
+        DrawTextAt(g, L"点按转向，长按或同向按键移动", kBoardX + kBoardWidth, y + 3, 15, false, MutedColor(), TextAnchor::Right);
 }
 
 } // 命名空间 tw

@@ -160,14 +160,14 @@ void Renderer::DrawBackdrop(Graphics& g, double animationSeconds, bool menu)
         DrawBackdropBase(g);
     }
 
-    // 扫描线只用于菜单背景，保持低对比度以免干扰按钮文字。
+    // 设置与战场共用低对比度扫描线，主菜单插画单独绘制。
     const float scanY = std::fmod(static_cast<float>(animationSeconds) * 26.0f, static_cast<float>(kWindowHeight + 160)) - 80.0f;
     Pen scan(Rgb(86, 222, 255, 15), 1.0f);
     g.DrawLine(&scan, 0.0f, scanY, static_cast<float>(kWindowWidth), scanY);
 
     if (menu)
     {
-        // 压暗画面边缘，突出中央菜单。
+        // 压暗背景上下边缘，突出面板。
         SolidBrush edge(Rgb(1, 4, 11, 90));
         g.FillRectangle(&edge, 0.0f, 0.0f, static_cast<float>(kWindowWidth), 42.0f);
         g.FillRectangle(&edge, 0.0f, static_cast<float>(kWindowHeight - 46), static_cast<float>(kWindowWidth), 46.0f);

@@ -215,7 +215,8 @@ void DrawTurret(Graphics& g)
 
 } // 匿名命名空间
 
-// 菜单插画只栅格化一次。左侧渐暗区域承载控件，缩放与命中检测沿用同一逻辑画布。
+// 菜单背景插画在启动时预先画成一张图片存起来，以后每帧直接贴图，不再重复重画。
+// 左侧压暗用来放按钮，缩放比例和鼠标点击检测共用同一套基准坐标。
 void Renderer::BuildMenuScene()
 {
     auto scene = std::make_unique<Bitmap>(kWindowWidth, kWindowHeight, PixelFormat32bppPARGB);
@@ -228,14 +229,15 @@ void Renderer::BuildMenuScene()
     DrawSky(g, random);
     DrawRidges(g, random);
     const auto slope = g.Save();
-    g.TranslateTransform(483, 538);
+    g.TranslateTransform(460, 541);
     g.RotateTransform(-8);
     DrawTracks(g);
+    Block(g, 0x121b2e, 51, -140, 73, 34);
     DrawHull(g);
     DrawTurret(g);
     g.Restore(slope);
 
-    Silhouette(g, 0x0a1120, {{280,680},{280,565},{441,513},{511,520},{558,521},{801,489},
+    Silhouette(g, 0x0a1120, {{0,680},{0,565},{441,513},{511,520},{558,521},{801,489},
                               {883,470},{923,472},{969,445},{1000,442},{1000,680}});
     for (int i = 0; i < 390; ++i)
     {
@@ -252,10 +254,10 @@ void Renderer::BuildMenuScene()
         Silhouette(g, i % 4 ? 0xc96039 : 0xffc46b, {{x,y},{x+w,y-w/2},{x+1,y+2}});
     }
     FillVerticalGradient(g, RectF(0, 498, kUiWidth, 184), Rgb(8, 15, 28, 0), Rgb(8, 15, 28));
-    LinearGradientBrush shade(Point(0,0), Point(610,0), Rgb(8, 15, 28), Rgb(8, 15, 28, 0));
-    const Color veil[] = {Rgb(8, 15, 28), Rgb(8, 15, 28, 248), Rgb(8, 15, 28, 215), Rgb(8, 15, 28, 0)};
-    const float stops[] = {0, 0.48f, 0.66f, 1};
-    shade.SetInterpolationColors(veil, stops, 4);
+    LinearGradientBrush shade(Point(0,0), Point(612,0), Rgb(8, 15, 28), Rgb(8, 15, 28, 0));
+    const Color veil[] = {Rgb(8, 15, 28), Rgb(8, 15, 28, 248), Rgb(8, 15, 28, 215), Rgb(8, 15, 28, 0), Rgb(8, 15, 28, 0)};
+    const float stops[] = {0, 0.48f, 0.66f, 0.995f, 1};
+    shade.SetInterpolationColors(veil, stops, 5);
     g.FillRectangle(&shade, 0, 0, 610, kUiHeight);
     menuScene_ = std::move(scene);
 }

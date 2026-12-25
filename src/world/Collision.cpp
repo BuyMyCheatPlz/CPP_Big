@@ -20,8 +20,8 @@ bool InGuardZone(const Vec2f& tankPos, Direction direction, const Vec2f& bulletP
     return ahead >= guardNear && ahead <= guardFar && lateral <= tankRadius + bulletRadius;
 }
 
-// 从剩余路程逐次取出有限长度的位移。分轴试探墙体，只翻转受阻分量。
-// 先扣除撞墙消耗的反弹次数，预算耗尽后不再触发本子步的护盾或车体判定。
+// 把这一步的路程拆成若干小步。先试着横着走、再试着竖着走，哪个方向撞墙就把那个方向速度反向。
+// 撞墙次数用完后立刻停止，不再触发这一小步后面的护盾或命中判定。
 bool AdvanceBulletWithBounce(const Maze& maze, Vec2f& position, Vec2f& velocity, float dtSeconds,
                              float radius, bool& bounced, int& bounceCount, int maxBounces,
                              const std::function<bool()>& afterStep)

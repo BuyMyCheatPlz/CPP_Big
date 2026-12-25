@@ -124,7 +124,7 @@ try {
     Send-Key $p 0x1B
     Start-Sleep -Milliseconds 300
     Capture-Window $p 'gui_pause.png'
-    Click-Client $p 540 566
+    Click-Client $p 508 540
     Start-Sleep -Milliseconds 250
     Capture-Window $p 'gui_resumed.png'
 }
@@ -139,35 +139,41 @@ if (Test-Path -LiteralPath $cfg) { Remove-Item -LiteralPath $cfg -Force }
 $p2 = Start-Game
 try {
     if (-not $WindowOnly) { [NativeGuiTest]::SetForegroundWindow($p2.MainWindowHandle) | Out-Null }
-    Click-Client $p2 523 679
+    Click-Client $p2 187 672
     Start-Sleep -Milliseconds 350
     Capture-Window $p2 'gui_settings.png'
 
     # 反弹次数加一，默认值应从 28 变为 29。
-    Click-Client $p2 1183 503
+    Click-Client $p2 1181 388
     Start-Sleep -Milliseconds 250
     Capture-Window $p2 'gui_settings_after_bounce.png'
 
     # 把玩家一的防御键改为 G，开火键改为 F。
-    Click-Client $p2 449 417
+    Click-Client $p2 309 645
     Start-Sleep -Milliseconds 150
+    # 先试用已绑定的 W，确认冲突后仍能继续改键。
+    Send-Key $p2 0x57
+    Start-Sleep -Milliseconds 180
+    Capture-Window $p2 'gui_key_conflict.png'
     Send-Key $p2 0x47
     Start-Sleep -Milliseconds 200
 
-    Click-Client $p2 449 373
+    Click-Client $p2 309 579
     Start-Sleep -Milliseconds 150
     Send-Key $p2 0x46
     Start-Sleep -Milliseconds 250
     Capture-Window $p2 'gui_settings_after_bind.png'
 
-    Click-Client $p2 507 702
+    Click-Client $p2 1127 794
     Start-Sleep -Milliseconds 350
     Capture-Window $p2 'gui_menu_after_settings.png'
 
+    # 点击独立的开始按钮，检查改键后的底栏和进入双人模式的过程。
+    Click-Client $p2 311 588
+    Start-Sleep -Milliseconds 500
+    Capture-Window $p2 'gui_rebound_hud.png'
     if (-not $WindowOnly) {
         # 进入对战，验证新的开火键 F。
-        Send-Key $p2 0x4D
-        Start-Sleep -Milliseconds 500
         Send-GameKeyDown $p2 0x46
         try { Start-Sleep -Milliseconds 150 }
         finally { [NativeGuiTest]::keybd_event(0x46, 0, 2, [UIntPtr]::Zero) }
@@ -181,6 +187,15 @@ try {
             Capture-Window $p2 'gui_game_guard.png'
         }
         finally { [NativeGuiTest]::keybd_event(0x47, 0, 2, [UIntPtr]::Zero) }
+    }
+    else {
+        Send-Key $p2 0x1B
+        Click-Client $p2 792 540
+        Click-Client $p2 311 458
+        Capture-Window $p2 'gui_pvp_selected.png'
+        Click-Client $p2 311 588
+        Start-Sleep -Milliseconds 250
+        Capture-Window $p2 'gui_pvp_started.png'
     }
 }
 finally {

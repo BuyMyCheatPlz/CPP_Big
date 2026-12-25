@@ -1,6 +1,6 @@
 # TankWar 源码索引
 
-从 [main.cpp](main.cpp) 开始，按下面的目录查找实现。项目共有 19 个 C++ 实现文件和 14 个头文件。
+从 [main.cpp](main.cpp) 开始，按下面的目录查找实现。项目共有 20 个 C++ 实现文件和 14 个头文件。
 [架构图](../README.md#architecture) · [运行流程与子弹示例](../README.md#flow) · [各功能要求与实现](../README.md#features) · [构建](../README.md#run) · [测试](../README.md#tests)
 
 ## 建议阅读顺序
@@ -49,6 +49,7 @@
 | 接口与实现 | 主要职责 |
 |---|---|
 | [Renderer.h](render/Renderer.h) · [Renderer.cpp](render/Renderer.cpp) | 绘制调度与背景缓存 |
+| [MenuScene.cpp](render/MenuScene.cpp) | 主菜单落日与坦克插画的分层绘制和缓存 |
 | [RendererBattle.cpp](render/RendererBattle.cpp) | 棋盘、坦克、HUD 与护盾 |
 | [RendererScreens.cpp](render/RendererScreens.cpp) | 菜单、设置及覆盖层 |
 | [RenderDrawing.h](render/RenderDrawing.h) · [RenderDrawing.cpp](render/RenderDrawing.cpp) | GDI+ 图形和 GDI 文字批处理 |

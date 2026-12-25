@@ -99,8 +99,8 @@ static_assert(kBulletDamage > 0 && kBulletDamage % 2 == 0, "A block must halve i
 static_assert(kCollisionStepPx > 0.0f && kCollisionStepPx <= kBulletRadiusPx,
               "Collision loop needs a positive step no larger than a bullet radius");
 
-// 每个逻辑步内坦克先移动一次，随后子弹才分步采样。
-// 迎面靠近时，两者到首次采样前的总位移不能跨过整条防御带。
+// 每个逻辑步里坦克先走一步，子弹再按小步向前检测。
+// 迎面靠近时，两者合计的步长不能大于防御带厚度，防止子弹直接跨过去没触发护盾。
 constexpr float kMaxTankSpeedPxPerS =
     kPlayerSpeedPxPerS > kBotSpeedPxPerS ? kPlayerSpeedPxPerS : kBotSpeedPxPerS;
 static_assert(kCollisionStepPx + kMaxTankSpeedPxPerS * kTickSeconds <= kGuardDepthPx,

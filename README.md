@@ -23,7 +23,7 @@ C++ 程序设计实践 · 课题 5 ｜ C++17 · Win32 · GDI / GDI+ ｜ Windows 
 | [app](src/app/) | 管理 Win32 窗口、消息、菜单状态、键鼠输入、设置与离线截图 | [App.h](src/app/App.h) · [`App::Run`](src/app/App.cpp#L111) |
 | [game](src/game/) | 持有本局状态，调度移动、电脑决策、射击、防御、伤害和粒子 | [Game.h](src/game/Game.h) · [`Game::Step`](src/game/Game.cpp#L129) |
 | [world](src/world/) | 生成地图，回答能否通行、最短路径是什么、几何上是否相交 | [Maze.h](src/world/Maze.h) · [Collision.h](src/world/Collision.h) |
-| [render](src/render/) | 根据只读对局状态绘制菜单、棋盘、坦克、状态栏和结算层 | [`Renderer::Render`](src/render/Renderer.cpp#L106) · [`Renderer::DrawGame`](src/render/RendererBattle.cpp#L107) |
+| [render](src/render/) | 根据只读对局状态绘制菜单、棋盘、坦克、状态栏和结算层 | [`Renderer::Render`](src/render/Renderer.cpp#L108) · [`Renderer::DrawGame`](src/render/RendererBattle.cpp#L96) |
 | [common](src/common/) | 统一参数、坐标、方向、输入、配置读写、向量与矩阵模板 | [GameProfile.h](src/common/GameProfile.h) · [GameTypes.h](src/common/GameTypes.h) |
 | [testing](src/testing/) | 生成模拟玩家输入，用固定种子复现对局，核对结果并输出报告 | [`AutoPilot::Think`](src/testing/AutoPilot.cpp#L18) · [`RunSelfTests`](src/testing/SelfTest.cpp#L104) |
 
@@ -104,7 +104,7 @@ flowchart LR
 2. [`Game::TryFire`](src/game/GameCombat.cpp#L39) 检查冷却和弹量。成功后在车体中心右侧 12 px 处创建子弹，速度为 `(360, 0)`，`owner = 0`。
 3. 在一段无墙的直线上，弹心每个逻辑步前进 `360 / 60 = 6 px`。[`AdvanceBulletWithBounce`](src/world/Collision.cpp#L25) 将这 6 px 分为 **2.5、2.5、1 px**，每次移动后都调用接触判定。
 4. 若弹心起初距玩家二中心 18 px，第一次子步后距离变成 15.5 px。它已进入防御带，但尚未接触车体。[`Game::ResolveContact`](src/game/GameCombat.cpp#L91) 记一次普通格挡，扣 5 点生命并销毁子弹，余下 3.5 px 不再推进。
-5. [`Renderer::DrawGame`](src/render/RendererBattle.cpp#L107) 从更新后的状态读取生命值和护盾闪光。若这次扣血使生命归零，`App::Tick` 会切换到结算界面。
+5. [`Renderer::DrawGame`](src/render/RendererBattle.cpp#L96) 从更新后的状态读取生命值和护盾闪光。若这次扣血使生命归零，`App::Tick` 会切换到结算界面。
 
 这个例子也解释了为什么要分两级推进。**固定逻辑步**让相同持续时间的操作可复现，**碰撞子步**让子弹在一次逻辑步内也能及时接触较薄的防御带。
 
@@ -118,9 +118,11 @@ flowchart LR
 
 **要求**　两种模式共用地图和战斗规则，支持鼠标选项、键盘快捷键以及按住连续操作。
 
-**实现**　[`App::HandleMessage`](src/app/App.cpp#L551) 分发窗口消息。[`App::OnKeyDown`](src/app/App.cpp#L312) 用 `WM_KEYDOWN` 的重复标志过滤长按产生的重复菜单操作。[`App::OnMouseDown`](src/app/App.cpp#L409) 将坐标除以 1.3，在 [UiLayout.cpp](src/render/UiLayout.cpp) 定义的逻辑矩形中判断点击位置。点击未选卡片只切换模式，再点已选卡片即开局。
+**实现**　[`App::HandleMessage`](src/app/App.cpp#L555) 分发窗口消息。[`App::OnKeyDown`](src/app/App.cpp#L312) 用 `WM_KEYDOWN` 的重复标志过滤长按产生的重复菜单操作。[`App::OnMouseDown`](src/app/App.cpp#L409) 将坐标除以 1.3，在 [UiLayout.cpp](src/render/UiLayout.cpp) 定义的逻辑矩形中判断点击位置。点击未选卡片切换模式，琥珀色边框和勾号标出当前选择。点击“开始对战”或再次点击已选卡片都能开局。
 
 对战中，`GetAsyncKeyState` 的高位表示当前按键是否按住。玩家一始终读取第一套键位，第二辆坦克在人机模式下由 [`Game::UpdateAi`](src/game/GameAi.cpp#L11) 控制，双人模式下读取第二套键位。失焦或最小化时自动暂停。菜单里的 Q 是双人快捷键，对局里的 Q 才是玩家一的默认开火键。
+
+[`Renderer::BuildMenuScene`](src/render/MenuScene.cpp#L219) 在启动时绘制并缓存远山、落日、坦克和前景。插画单独使用固定随机种子，不消耗对局随机数。[`Renderer::DrawMenu`](src/render/RendererScreens.cpp#L52) 在左侧绘制模式、按钮和操作提示，悬停时只改变控件外观。
 
 ![主菜单的两种对战方式](screenshots/01_menu.png)
 
@@ -159,7 +161,7 @@ flowchart LR
 - `h = |列差| + |行差|` 是曼哈顿距离。每步只能沿一条轴走一格，忽略墙体后算出的距离不会高估真实代价。
 - 找到更短路线时更新前驱。到达目标后沿前驱回溯并反转，得到包含起点和终点的路径。`path[0]` 是当前位置，`path[1]` 才是下一格。
 
-缓存路径为空或起终点已改变时才重算。[`Renderer::DrawAiPath`](src/render/RendererBattle.cpp#L166) 只负责画出缓存路径，关闭显示不影响电脑决策。
+缓存路径为空或起终点已改变时才重算。[`Renderer::DrawAiPath`](src/render/RendererBattle.cpp#L155) 只负责画出缓存路径，关闭显示不影响电脑决策。
 
 ![人机对战中的路径、生命条与帧率](screenshots/03_gameplay_ai.png)
 
@@ -201,7 +203,9 @@ flowchart LR
 
 **要求**　允许双方重新绑定按键、调整对战参数、切换寻路显示，重启后仍使用保存的设置。
 
-**实现**　[GameProfile.h](src/common/GameProfile.h) 定义数值范围，[GameTypes.h](src/common/GameTypes.h) 中的 `kNumericSettings` 把配置文件键名、成员字段、范围和界面标签关联起来。[`App::OnSettingsClick`](src/app/AppSettings.cpp#L48) 与 [`Renderer::DrawSettings`](src/render/RendererScreens.cpp#L116) 使用相同顺序和按钮矩形，保证点中的参数就是屏幕显示的参数。
+**实现**　[GameProfile.h](src/common/GameProfile.h) 定义数值范围，[GameTypes.h](src/common/GameTypes.h) 中的 `kNumericSettings` 把配置文件键名、成员字段、范围和界面标签关联起来。[`App::OnSettingsClick`](src/app/AppSettings.cpp#L48) 与 [`Renderer::DrawSettings`](src/render/RendererScreens.cpp#L110) 使用相同顺序和按钮矩形，保证点中的参数就是屏幕显示的参数。左侧每行对照两名玩家的同一动作，右侧按表中单位显示参数。改键冲突时底栏提示原因，可直接按另一个键。
+
+![键位对照与对战规则](screenshots/02_settings.png)
 
 | 选项 | 配置文件键名 | 默认值 | 范围 | 按钮步长 |
 |---|---|---:|---|---:|
@@ -220,11 +224,15 @@ flowchart LR
 
 **要求**　画出可辨认的坦克、迷宫、子弹与战斗反馈，同时显示双方血量、对局时间及实际帧率。
 
-**实现**　[`Renderer::DrawTankShape`](src/render/RendererBattle.cpp#L235) 先将坐标原点移至坦克中心，再按朝向旋转，使用 GDI+ 绘制履带、车体、炮塔、炮管和标记。玩家一、玩家二、电脑分别使用青绿、琥珀和红色。[`Renderer::DrawGuardShield`](src/render/RendererBattle.cpp#L351) 用防御带外缘确定盾弧半径，闪光与扩散动画不改变碰撞范围。
+**实现**　[`Renderer::DrawTankShape`](src/render/RendererBattle.cpp#L224) 先将坐标原点移至坦克中心，再按朝向旋转，使用 GDI+ 绘制履带、车体、炮塔、炮管和标记。玩家一、玩家二、电脑分别使用青绿、琥珀和红色。[`Renderer::DrawGuardShield`](src/render/RendererBattle.cpp#L340) 用防御带外缘确定盾弧半径，闪光与扩散动画不改变碰撞范围。
 
-[`Renderer::EnsureMazeCache`](src/render/RendererBattle.cpp#L15) 缓存不随帧变化的墙体和地面。每帧叠加路径、子弹、坦克和粒子，再绘制状态栏。[`FlushTextQueue`](src/render/RenderDrawing.cpp#L202) 集中提交同一图层的 GDI 文字，暂停或结算遮罩绘制前先提交下层文字。[`App::RenderToWindow`](src/app/App.cpp#L222) 把离屏位图一次性送到窗口。
+[`Renderer::EnsureMazeCache`](src/render/RendererBattle.cpp#L15) 缓存不随帧变化的墙体和地面。每帧叠加路径、子弹、坦克和粒子，再绘制状态栏。[`FlushTextQueue`](src/render/RenderDrawing.cpp#L193) 集中提交同一图层的 GDI 文字，暂停或结算遮罩绘制前先提交下层文字。[`App::RenderToWindow`](src/app/App.cpp#L222) 把离屏位图一次性送到窗口。
 
-**帧率与逻辑频率**　`QueryPerformanceCounter` 测量实际经过时间。累计至少 0.4 秒后，程序用刷新次数除以累计秒数，把结果传给 [`Renderer::DrawHud`](src/render/RendererBattle.cpp#L441)。逻辑固定为 60 Hz，屏幕显示的 FPS 可以低于 60。离线截图中显示的是设置的目标帧率。
+**对战界面**　顶部的两条生命条从左右两端向中央延伸，每格表示最大生命的 10%，格内按实际生命比例填充。双方的坦克标识在遮挡对手或子弹时暂时隐藏。[`Renderer::DrawFooter`](src/render/RendererBattle.cpp#L471) 显示当前绑定的按键，长键名会自动缩小。暂停时中央面板保留双方生命和时间，结算时切换为双方统计。
+
+![双人对战和实际键位](screenshots/04_gameplay_pvp.png)
+
+**帧率与逻辑频率**　`QueryPerformanceCounter` 测量实际经过时间。累计至少 0.4 秒后，程序用刷新次数除以累计秒数，把结果传给 [`Renderer::DrawHud`](src/render/RendererBattle.cpp#L442)。逻辑固定为 60 Hz，屏幕显示的 FPS 可以低于 60。离线截图中显示的是设置的目标帧率。
 
 ### 3.9 伤害统计与胜负结算
 
@@ -232,7 +240,7 @@ flowchart LR
 
 **实现**　[`Game::DamageTank`](src/game/GameCombat.cpp#L153) 将扣血后的生命值下限设为零，首次击毁时停止移动并触发爆炸。命中统计记在原发射者名下，包括反弹后的自伤。精准反射没有扣血，单独记录在 `perfectGuards`。
 
-[`Game::FinishIfNeeded`](src/game/Game.cpp#L168) 在逻辑步末尾统一检查双方。只有一方被击毁时另一方获胜，两方都被击毁时记平局。[`Renderer::DrawOverlay`](src/render/RendererScreens.cpp#L232) 显示胜负、用时以及双方的命中数和开火数。重新开始会沿用模式并生成新的一局。
+[`Game::FinishIfNeeded`](src/game/Game.cpp#L168) 在逻辑步末尾统一检查双方。只有一方被击毁时另一方获胜，两方都被击毁时记平局。[`Renderer::DrawOverlay`](src/render/RendererScreens.cpp#L190) 显示胜负、用时以及双方的命中数和开火数。重新开始会沿用模式并生成新的一局。
 
 ### 3.10 面向对象、泛型编程与参数约束
 
@@ -252,7 +260,7 @@ flowchart LR
 
 | 场景 | 操作 |
 |---|---|
-| 主菜单 | `↑` / `↓` 或 `1` / `2` 选择模式，`M` 或 `Enter` 开始，`Q` 直接双人对战 |
+| 主菜单 | `↑` / `↓` 或 `1` / `2` 选择模式，点击“开始对战”或按 `M`、`Enter` 开始，`Q` 直接双人对战 |
 | 玩家一 | `W A S D` 控制方向，`Q` 开火，`E` 防御 |
 | 玩家二 | 方向键控制方向，`Enter` 开火，空格防御 |
 | 对局与暂停 | `Esc` 暂停或继续，暂停时 `R` 重开、`M` 返回菜单 |
@@ -263,7 +271,7 @@ flowchart LR
 
 ### 4.2 编译运行
 
-已编译的程序和资源位于 `bin`。复制到其他 Windows x64 电脑时请一起复制 `bin/assets`。菜单背景缺失时，程序会使用内置绘制的背景。
+已编译的程序和资源位于 `bin`。复制到其他 Windows x64 电脑时请一起复制 `bin/assets`。主菜单插画由程序绘制。设置页的背景图片缺失时，程序会使用内置网格背景。
 
 **Visual Studio**　安装 C++ 桌面开发组件与 Windows SDK，打开 [TankWar.sln](TankWar.sln)，选择 `Release | x64`。工程默认使用 VS 2022 的 v143 工具集，本机验证使用 v145 覆盖构建。解决方案资源管理器的筛选器与源码子目录同名。
 
@@ -322,12 +330,12 @@ Start-Process .\bin\TankWar.exe -WorkingDirectory $PWD -ArgumentList '--capture'
 | 可执行程序（含 `assets`） | [`bin/TankWar.exe`](bin/TankWar.exe) |
 | Visual Studio 2022 解决方案 | [`TankWar.sln`](TankWar.sln) / [`TankWar.vcxproj`](TankWar.vcxproj) |
 | MinGW 构建脚本 | [`build/build_mingw.bat`](build/build_mingw.bat) |
-| C++ 源代码（全部集中在 [`src/`](src/)） | [`src/`](src/)（19 个 `.cpp` + 14 个头文件） |
+| C++ 源代码（全部集中在 [`src/`](src/)） | [`src/`](src/)（20 个 `.cpp` + 14 个头文件） |
 | 源代码清单 | [`src/README.md`](src/README.md) |
 | 代码说明 | [`docs/代码说明.md`](docs/代码说明.md) |
 | 设计报告（DOCX / PDF，约 10500 汉字，28 页） | [`docs/设计报告.docx`](docs/设计报告.docx) / [`docs/设计报告.pdf`](docs/设计报告.pdf) |
 | 答辩 PPT（20 页，含讲稿备注）及 PDF | [`docs/答辩PPT.pptx`](docs/答辩PPT.pptx) / [`docs/答辩PPT.pdf`](docs/答辩PPT.pdf) |
-| 界面设计规范板 | [`docs/images/ui_design_board.png`](docs/images/ui_design_board.png)、[`docs/UI设计说明.md`](docs/UI设计说明.md) |
+| 界面设计规范板（初稿）与当前说明 | [`docs/images/ui_design_board.png`](docs/images/ui_design_board.png)、[`docs/UI设计说明.md`](docs/UI设计说明.md) |
 | 测试记录与自动测试报告 | [`docs/测试记录.md`](docs/测试记录.md)、[`docs/selftest_report.txt`](docs/selftest_report.txt) |
 | 真实窗口自动化测试脚本 | [`tests/gui_smoke_test.ps1`](tests/gui_smoke_test.ps1) |
 | 运行截图 | [`screenshots/`](screenshots/)（1300×884） |

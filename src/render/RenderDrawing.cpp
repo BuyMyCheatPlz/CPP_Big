@@ -22,7 +22,6 @@ Color WithAlpha(const Color& color, int alpha)
 
 Color TextColor() { return Rgb(242, 246, 254); }
 Color MutedColor() { return Rgb(158, 175, 199); }
-Color FaintColor() { return Rgb(82, 104, 137); }
 Color BorderColor() { return Rgb(51, 73, 104, 220); }
 Color AmberColor() { return Rgb(255, 184, 81); }
 Color RedColor() { return Rgb(255, 95, 100); }
@@ -170,13 +169,6 @@ void DrawTextAt(Graphics&, const std::wstring& text, float x, float y, float siz
     TextQueue().push_back(std::move(command));
 }
 
-void DrawShadowText(Graphics& g, const std::wstring& text, float x, float y, float size, bool bold,
-                    const Color& color, TextAnchor anchor, const wchar_t* familyName)
-{
-    DrawTextAt(g, text, x + 3.0f, y + 4.0f, size, bold, Rgb(0, 0, 0, 150), anchor, familyName);
-    DrawTextAt(g, text, x, y, size, bold, color, anchor, familyName);
-}
-
 void DrawTextInRect(Graphics&, const std::wstring& text, const RectF& rect, float size, bool bold,
                     const Color& color, StringAlignment horizontal,
                     StringAlignment vertical)
@@ -289,6 +281,18 @@ void DrawCheckmark(Graphics& g, const RectF& rect, const Color& color)
     g.DrawLine(&pen, rect.X + rect.Width * 0.42f, rect.Y + rect.Height - 4.0f, rect.X + rect.Width - 4.0f, rect.Y + 4.5f);
 }
 
+// 在浅色按钮上直接合成抗锯齿字形，避免 GDI 向透明位图写入时损坏文字边缘。
+void DrawButtonLabel(Graphics& g, const std::wstring& text, const RectF& rect, float size, const Color& color)
+{
+    Font font(kUiFont, size, FontStyleBold, UnitPixel);
+    StringFormat format;
+    format.SetAlignment(StringAlignmentCenter);
+    format.SetLineAlignment(StringAlignmentCenter);
+    SolidBrush brush(color);
+    if (font.GetLastStatus() != Ok || g.DrawString(text.c_str(), -1, &font, rect, &format, &brush) != Ok)
+        DrawTextInRect(g, text, rect, size, true, color);
+}
+
 void DrawButton(Graphics& g, const UiRect& rect, const std::wstring& caption, bool hover, bool primary)
 {
     const RectF r(rect.x, rect.y, rect.w, rect.h);
@@ -297,7 +301,7 @@ void DrawButton(Graphics& g, const UiRect& rect, const std::wstring& caption, bo
     const Color stroke = primary ? Rgb(255, 208, 132) : (hover ? Rgb(115, 148, 183) : BorderColor());
     FillRoundedRect(g, r, 7, fill);
     StrokeRoundedRect(g, r, 7, stroke, 1);
-    DrawTextInRect(g, caption, r, rect.h > 50 ? 19.0f : 15.0f, true, primary ? Rgb(23, 25, 34) : TextColor());
+    DrawButtonLabel(g, caption, r, rect.h > 50 ? 19.0f : 15.0f, primary ? Rgb(23, 25, 34) : TextColor());
 }
 
 void DrawPlusMinusButton(Graphics& g, const UiRect& rect, const wchar_t* caption, bool hover)
@@ -308,19 +312,20 @@ void DrawPlusMinusButton(Graphics& g, const UiRect& rect, const wchar_t* caption
     DrawTextInRect(g, caption, r, 21.0f, true, hover ? AmberColor() : TextColor());
 }
 
-void DrawHealthBar(Graphics& g, float x, float y, float width, float height, int hp, int maxHp, const Color& color)
+void DrawHealthBar(Graphics& g, float x, float y, float width, float height, int hp, int maxHp, const Color& color, bool reverse)
 {
-    const RectF bar(x, y, width, height);
-    FillRoundedRect(g, bar, height * 0.5f, Rgb(5, 11, 21, 220));
-    const float inset = 2.0f;
-    const float ratio = maxHp > 0 ? ClampValue(static_cast<float>(hp) / static_cast<float>(maxHp), 0.0f, 1.0f) : 0.0f;
-    if (ratio > 0.0f)
+    // 细分隔线只表示十分位。格内按实际比例填充，保留普通格挡产生的半次伤害。
+    const float ratio = maxHp > 0 ? ClampValue(static_cast<float>(hp) / maxHp, 0.0f, 1.0f) : 0;
+    FillRoundedRect(g, RectF(x, y, width, height), 2, Rgb(39, 53, 74));
+    const float filled = width * ratio;
+    if (filled > 0)
+        FillRoundedRect(g, RectF(reverse ? x + width - filled : x, y, filled, height), 2, color);
+    Pen gap(Rgb(9, 17, 31), 3);
+    for (int i = 1; i < 10; ++i)
     {
-        const float fillWidth = std::max(height - inset * 2.0f, (width - inset * 2.0f) * ratio);
-        FillRoundedRect(g, RectF(x + inset, y + inset, fillWidth, height - inset * 2.0f),
-                        (height - inset * 2.0f) * 0.5f, color);
+        const float tick = x + i * width / 10;
+        g.DrawLine(&gap, tick, y, tick, y + height);
     }
-    StrokeRoundedRect(g, bar, height * 0.5f, WithAlpha(color, 90), 1.0f);
 }
 
 void DrawBulletGlow(Graphics& g, float x, float y, const Color& color)

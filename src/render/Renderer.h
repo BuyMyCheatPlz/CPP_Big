@@ -66,8 +66,8 @@ private:
     void DrawGuardShield(Gdiplus::Graphics& graphics, const Tank& tank, const TankPalette& palette,
                          double animationSeconds);
     void DrawTanks(Gdiplus::Graphics& graphics, const Game& game, double animationSeconds);
-    void DrawHud(Gdiplus::Graphics& graphics, const RenderState& state, const Settings& settings, const Game& game);
-    void DrawFooter(Gdiplus::Graphics& graphics, const RenderState& state, const Settings& settings, const Game& game);
+    void DrawHud(Gdiplus::Graphics& graphics, const RenderState& state, const Game& game);
+    void DrawFooter(Gdiplus::Graphics& graphics, const Settings& settings, const Game& game);
 
     void DrawTankShape(Gdiplus::Graphics& graphics, float centerX, float centerY, float angle,
                        const TankPalette& palette, bool destroyed, float hitFlashSeconds, float muzzleFlashSeconds,
